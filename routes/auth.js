@@ -165,7 +165,7 @@ router.post('/signup', async (req, res) => {
         // Send verification email via Resend API with robust console fallback
         try {
             await resend.emails.send({
-                from: process.env.EMAIL_FROM || 'Berger IT Support <onboarding@resend.dev>',
+                from: process.env.EMAIL_FROM || 'Berger IT Support <support@themarkethub.ng>',
                 to: [cleanEmail],
                 subject: 'Verify Your Account - Berger IT Help Desk',
                 html: `
@@ -280,7 +280,7 @@ router.post('/resend-verification-code', async (req, res) => {
 
         try {
             await resend.emails.send({
-                from: process.env.EMAIL_FROM || 'Berger IT Support <onboarding@resend.dev>',
+                from: process.env.EMAIL_FROM || 'Berger IT Support <support@themarkethub.ng>',
                 to: [cleanEmail],
                 subject: 'New Verification Code - Berger IT Help Desk',
                 html: `
