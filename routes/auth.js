@@ -3,7 +3,10 @@ const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../db'); // MySQL2 promise pool connection
-const { transporter } = require('./forgotp'); // Import transporter for verification emails
+const { Resend } = require('resend');
+
+// Initialize Resend with your API key from environment variables
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 // ==========================================
 // CENTRALIZED DIAGNOSTIC LOGGER HELPER
@@ -159,11 +162,11 @@ router.post('/signup', async (req, res) => {
             log('INFO', 'SIGNUP', `User registered (Pending Verification) with ID: ${userId}`);
         }
 
-        // Send verification email with robust console fallback
+        // Send verification email via Resend API with robust console fallback
         try {
-            await transporter.sendMail({
-                from: process.env.EMAIL_FROM || '"Berger IT Help Desk" <no-reply@berger.com>',
-                to: cleanEmail,
+            await resend.emails.send({
+                from: process.env.EMAIL_FROM || 'Berger IT Support <onboarding@resend.dev>',
+                to: [cleanEmail],
                 subject: 'Verify Your Account - Berger IT Help Desk',
                 html: `
                   <div style="font-family: Arial, sans-serif; padding: 25px; background-color: #f9f9f9; border-radius: 8px; color: #333;">
@@ -176,10 +179,11 @@ router.post('/signup', async (req, res) => {
                     <p>This code will expire in <strong>15 minutes</strong>.</p>
                   </div>
                 `,
+                text: `Your Berger IT Help Desk verification code is: ${verificationCode}`
             });
-            log('INFO', 'SIGNUP_MAIL', `Verification email dispatched to ${cleanEmail}`);
+            log('INFO', 'SIGNUP_MAIL', `Verification email dispatched via Resend to ${cleanEmail}`);
         } catch (mailErr) {
-            log('ERROR', 'SIGNUP_MAIL', `Failed to send email: ${mailErr.message}`);
+            log('ERROR', 'SIGNUP_MAIL', `Failed to send email via Resend: ${mailErr.message}`);
             
             // GUARANTEED CONSOLE FALLBACK
             console.log(`\n====================================================`);
@@ -275,9 +279,9 @@ router.post('/resend-verification-code', async (req, res) => {
         );
 
         try {
-            await transporter.sendMail({
-                from: process.env.EMAIL_FROM || '"Berger IT Help Desk" <no-reply@berger.com>',
-                to: cleanEmail,
+            await resend.emails.send({
+                from: process.env.EMAIL_FROM || 'Berger IT Support <onboarding@resend.dev>',
+                to: [cleanEmail],
                 subject: 'New Verification Code - Berger IT Help Desk',
                 html: `
                   <div style="font-family: Arial, sans-serif; padding: 25px; background-color: #f9f9f9; border-radius: 8px;">
@@ -289,9 +293,11 @@ router.post('/resend-verification-code', async (req, res) => {
                     <p>Expires in 15 minutes.</p>
                   </div>
                 `,
+                text: `Your new verification code is: ${verificationCode}`
             });
+            log('INFO', 'RESEND_MAIL', `Resent verification code via Resend to ${cleanEmail}`);
         } catch (mailErr) {
-            log('ERROR', 'RESEND_MAIL', `Failed to send email: ${mailErr.message}`);
+            log('ERROR', 'RESEND_MAIL', `Failed to resend email: ${mailErr.message}`);
             console.log(`\n====================================================`);
             console.log(`🔑 [DEV FALLBACK] Resent Code for ${cleanEmail}: ${verificationCode}`);
             console.log(`====================================================\n`);
@@ -437,7 +443,7 @@ router.get('/me', async (req, res) => {
         if (user.status && user.status !== 'Active') {
             return res.status(403).json({ 
                 success: false, 
-                message: `Account is ${user.status.toLowerCase()}. Access denied.` 
+                message: `Account is ${user.status.toLowerCase()}. Access denied.'` 
             });
         }
 
